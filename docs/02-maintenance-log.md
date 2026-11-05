@@ -168,30 +168,101 @@
 - 适用范围: CI
 - commit: `386a672`
 
-### 2026-10-28 library/rabbitmq — alpine 模板 opensslMachine case 架构名写错（loong64 → loongarch64）
-- 现象: 审查时发现 alpine 模板 case 关键字 `loong64)` 永不命中——远程实测 `apk --print-arch` 输出 `loongarch64`，会掉进 `*)` 报 unsupported arch（alpine 变体尚未构建到此处，属预防性修复）
-- 根因: 本仓库 alpine 基础镜像是 loongarch64 移植树（cz.alpinelinux.org releases/loongarch64，见 library/alpine），apk 架构名为 `loongarch64`；官方 Alpine loong64 树才是 `loong64`。Debian 的 dpkg 架构名仍为 `loong64`——同一平台两套包管理器命名不同（golang 模板即按此区分：debian 'loong64' / alpine 'loongarch64'）
-- 修复: Dockerfile-alpine.template 的 case 分支 `loong64)` → `loongarch64)`；debian 模板不动
-- 适用范围: library/rabbitmq；通用经验：凡以 apk --print-arch 做架构判断的项目，loongarch64 移植树下关键字是 loongarch64
+### 2026-10-28 library/rabbitmq — alpine 模板 case 架构名写错（loong64 → loongarch64）
+- 现象: alpine 模板 case 关键字 `loong64)` 永不命中，`apk --print-arch` 实际输出 `loongarch64`，会掉进 `*)` 报 unsupported arch（预防性修复，尚未构建到此处）。
+- 根因: 本仓库 alpine 是 loongarch64 移植树，apk 架构名为 `loongarch64`；官方 Alpine loong64 树才是 `loong64`。Debian 的 dpkg 架构名仍为 `loong64`（golang 模板即按此区分）。
+- 修复: Dockerfile-alpine.template 的 case 改为 `loongarch64)`；debian 模板不动。
+- 适用范围: library/rabbitmq；凡以 `apk --print-arch` 判断架构的项目同理
 - commit: 本次提交
 
-### 2026-10-30 library/postgres — update.sh 取元数据时 curl 报 23 秒退
-- 现象: update.sh 一开始就 `curl: (23) Failure writing output to destination`，脚本退出码 1，一行元数据都没输出。
-- 根因: `curl ... | gawk '... { print $2; exit }'` 里 awk 的 `exit` 提前关闭管道，curl 写不进去报 23；脚本 `set -o pipefail` 把 curl 的 23 计为整条管道失败，`set -e` 随即退出。
-- 修复: 先 `release="$(curl -fsSL ...)"` 取回内容，再用 here-string 喂给 awk 解析，避免管道消费者提前断管。
-- 适用范围: 所有项目的 template/*.sh（凡 `set -o pipefail` 且管道中有提前退出的消费者 awk/head/tail -n + exit）
+### 2026-10-30 library/postgres — update.sh 取元数据时 curl 报 23 退出
+- 现象: update.sh 开头即 `curl: (23) Failure writing output to destination`，退出码 1，无任何输出。
+- 根因: `curl | gawk '{print $2; exit}'` 中 awk 的 `exit` 提前断管，curl 写不进去报 23；`set -o pipefail` + `set -e` 使脚本随即退出。
+- 修复: 先 `release="$(curl -fsSL ...)"` 取回内容，再用 here-string 喂给 awk 解析。
+- 适用范围: 所有 template/*.sh（pipefail 且管道中有提前 exit 的消费者）
 - commit: 本次提交
 
 ### 2026-10-30 通用 — {major_version} 对两段式版本号（a.b）失效
-- 现象: 新增 library/postgres 时 dry-run 打出 `-t library/postgres:18.6 -t library/postgres:18.6 -t library/postgres:latest`——主版本 tag 重复且没有 `18`。
-- 根因: build.py 的 compute_version_vars 只认 `a.b.c`，`18.6` 这类两段式落入兜底分支，三个变量全等于原串。
-- 修复: 正则放宽为 `^(\d+)\.(\d+)(?:\.(\d+))?$`，两段式 → major=首段、minor=原串；docs/01「tag 变量渲染」同步。回归验证（dry-run 实测）：三段式 rabbitmq/ruby 输出不变；erlang `29.1` 新增 `29` tag 且 `29.1` 仍由 {version} 提供；golang 虽是两段式但 config 未用该变量。
-- 适用范围: 所有项目（实际只影响使用 {major_version} 且版本为两段式的场景）
+- 现象: dry-run 打出 `-t library/postgres:18.6` 两次、缺 `18` tag。
+- 根因: build.py 的 compute_version_vars 只认 `a.b.c`，`18.6` 落入兜底分支，三个变量全等于原串。
+- 修复: 正则放宽为 `^(\d+)\.(\d+)(?:\.(\d+))?$`，两段式 → major=首段、minor=原串，docs/01 同步。实测三段式输出不变，erlang `29.1` 新增 `29`。
+- 适用范围: 所有项目（使用 {major_version} 且版本为两段式时）
 - commit: 本次提交
 
 ### 2026-10-28 library/rabbitmq — 最终镜像缺 libatomic.so.1，beam.smp 无法启动
-- 现象: debian 变体最终阶段 `erl` 冒烟测试报 `beam.smp: error while loading shared libraries: libatomic.so.1: cannot open shared object file`
-- 根因: loong64 的 Erlang/OTP 运行时链接 libatomic；构建阶段（build-base 装 build-essential）连带安装了它所以 erlang-builder 通过，但最终镜像是干净 debian:forky，未安装 libatomic1。上游 amd64/arm64 的 beam.smp 不链接 libatomic，故上游无此问题
-- 修复: 最终阶段第一个 RUN 顶部（erl 冒烟测试之前）apt 安装 `libatomic1`（template/Dockerfile-debian.template）。alpine 变体无需处理——其 final 阶段 scanelf runDeps 自动扫描出 so:libatomic.so.1
+- 现象: debian 变体最终阶段 `erl` 冒烟测试报 `libatomic.so.1: cannot open shared object file`。
+- 根因: loong64 的 Erlang 链接 libatomic；构建阶段装 build-essential 时连带装上，最终镜像是干净 debian:forky 故缺失。上游 amd64/arm64 不链接 libatomic。
+- 修复: 最终阶段第一个 RUN 顶部 apt 安装 `libatomic1`。alpine 变体 scanelf 自动扫出 runDeps，无需处理。
 - 适用范围: library/rabbitmq（其他项目最终镜像基础含 build-essential 链或 buildpack-deps，不受影响）
 - commit: 本次提交
+
+### 2026-11-03 library/eclipse-temurin — 源码编译成功后 cp 到 /opt/java/openjdk 失败
+- 现象: `make images` 成功后 `cp -a build/*/images/jdk /opt/java/openjdk` 报 `No such file or directory`，builder 阶段 exit 1（编译约 64 分钟后才暴露）。
+- 根因: builder 阶段从未创建 `/opt/java`——`--prefix` 只是 configure 参数，不建目录；`cp` 到不存在的路径要求父目录已存在。
+- 修复: 两个模板在 `cp` 前加 `mkdir -p /opt/java;`（运行时阶段 `COPY --from` 自建路径，不受影响）。
+- 适用范围: library/eclipse-temurin；多阶段构建里凡 `cp`/`install` 到 configure --prefix 指向的路径都需先 mkdir -p
+- commit: 本次提交
+
+### 2026-11-03 library/eclipse-temurin — JDK8 被 gcc 16 拦在两处（-Werror、C23 空括号语义）
+- 现象: JDK8 构建两次失败：先在 hotspot 报 `-Werror=nonnull`（'this' 指针为 null），加 flag 后又在 `jni_util.c` 报 `void(void)` 声明冲突。
+- 根因: gcc 16 与 JDK8 老代码的代差，与 LoongArch 无关——hotspot 硬编码 `-Werror` 且 JDK8 configure 不认关闭选项；gcc 14 起默认 C23，空括号 `f()` 读作 `(void)`，与 K&R 风格声明冲突。
+- 修复: JDK8 分支 configure 加 `--with-extra-cxxflags=-Wno-error` 与 `--with-extra-cflags="... -std=gnu17 -fpermissive"`（注意 extra-cflags 重复传是覆盖不是追加，`PNG_LOONGARCH_LSX_OPT` 必须与新 flag 写在同一处）。
+- 适用范围: library/eclipse-temurin（仅 JDK8，JDK21 渲染实测未变）；老 JDK 配新 gcc 常用 `-std=gnu17` 回退
+- commit: 本次提交
+
+### 2026-11-03 library/eclipse-temurin — JDK8 构建产物目录名不是 images/jdk
+- 现象: `make images` 成功后 `cp -a build/*/images/jdk` 报 `No such file or directory`。
+- 根因: 产物子目录名由 `spec.gmk` 的 `JDK_IMAGE_SUBDIR` 决定：JDK8 是 `j2sdk-image`，JDK9+ 才是 `jdk`；模板写死了 `jdk`。
+- 修复: 模板改为 `cp -a build/*/images/{JDK_IMAGE_SUBDIR}`，apply-templates.sh 按 `V_MAJOR >= 9` 取值；实测 8 → `j2sdk-image`、21 → `jdk`。
+- 适用范围: library/eclipse-temurin；凡按 OpenJDK 版本分支的脚本，输出目录名要在 8 / 9+ 之间分别处理（`j2re-image`、bundle 目录同理）
+- commit: 本次提交
+
+### 2026-11-03 library/eclipse-temurin — JDK8 alpine 变体缺 musl 没有的 glibc 专属符号
+- 现象: JDK8+alpine 在 hotspot 预编译头阶段报 C++ 硬错误（`-fpermissive` 对 C++ 无效）：`'isnanf' was not declared`、`'::lseek64'/'::ftruncate64' has not been declared`；debian 同代码通过。
+- 根因: musl 不提供 glibc 专属的 64 位文件函数与 `isnanf`。JDK9+ 上游做过 musl 适配，JDK8 没有。
+- 修复: 仅 alpine 变体给 configure 追加 `-D_LARGEFILE64_SOURCE`（开出 lseek64/ftruncate64/stat64/open64，只加 `-D_GNU_SOURCE` 不够）与 `-Disnanf=isnan`。
+- 适用范围: library/eclipse-temurin（仅 JDK8+alpine；JDK8+debian 不需要，JDK21 上游已适配）；老 OpenJDK 上 musl 要补 glibc 专属符号
+- commit: 本次提交
+
+### 2026-11-03 library/eclipse-temurin — JDK8 版本串多出 `-internal`，与官方不符
+- 现象: debian 变体构建成功，但 `java -version` 输出 `1.8.0_504-internal`，官方 Adoptium 是 `1.8.0_504`。
+- 根因: `spec.gmk` 默认 `MILESTONE:=internal` 拼进 RELEASE；`--with-milestone=` 传空会被重置回 `internal`，空值无效。
+- 修复: JDK8 分支加 `--with-milestone=fcs`，此时 `RELEASE=$(JDK_VERSION)`，实测版本串变为 `1.8.0_504-b01`。
+- 适用范围: library/eclipse-temurin（仅 JDK8；JDK9+ 走 `--with-version-*` 那套，无此问题）
+- commit: 本次提交
+
+### 2026-11-03 通用 — bash 未加引号的 heredoc 会把行尾反斜杠当续行符
+- 现象: 块生成从 `<< 'EOF'` 改成 `<< EOF`（想展开变量）后报 `syntax error near unexpected token 'else'`，报错行距离改动处很远。
+- 根因: 未加引号的 heredoc 同时处理转义，行尾 `\` 与下一行拼接，吞掉 `EOF` 终止符，heredoc 一直吞到下一个 EOF，中间的 `fi`/`else` 全成了字符串。
+- 修复: 保持 `<< 'EOF'`，变量改用 `@PLACEHOLDER@` + sed 注入（与该文件既有 `@BUILD@` 写法一致）。
+- 适用范围: 所有 shell 脚本；内容含行尾 `\` 的 heredoc 必须加引号
+- commit: 本次提交
+
+### 2026-11-05 library/eclipse-temurin — JDK8 alpine 编译期连环缺符号/头（musl 差异）
+- 现象: JDK8+alpine 依次报四类错，debian 同版本全过：`__SIGRTMAX` 未声明/不是常量、libsctp 的 `#warning` 被 `-Werror` 升级成 error、缺 `gnu/libc-version.h` 与 `dlvsym`、缺 `execinfo.h`（另有早前已修的 `SIGCLD`、`isnanf`）。
+- 根因: musl 与 glibc/BSD 的接口差——`SIGRTMAX` 是函数调用而非编译期常量；musl 头文件的 `#warning` 撞上 libsctp 单独的 `-Werror`；`gnu/libc-version.h`、`dlvsym`、`execinfo.h` 是 glibc 专属（Alpine 无 libexecinfo 包）。
+- 修复（只作用于 alpine，`apply-templates.sh` 的 `musl_flags` / `BLOCK_MUSL_STUB`）: `-D__SIGRTMAX=64`、`-Wno-error=cpp`、`-DSIGCLD=SIGCHLD`、`-D_LARGEFILE64_SOURCE`、`-Disnanf=isnan`；三个 stub 头放 `/tmp/musl-stubs`——`execinfo.h` 给 `static inline` 空实现（必须写在头里，单独编 .o 不会被链接进 libawt_xawt）；`gnu/libc-version.h` 给 `gnu_get_libc_version/release`；`dlfcn.h` 用 `#include_next` 转发后补 `static inline dlvsym`（忽略版本直接 `dlsym`）。
+- 适用范围: library/eclipse-temurin（仅 JDK8+alpine；JDK21 上游已做 musl 适配）；musl 上 `-D` 只解决宏缺失，「非常量」「缺头」「缺链接符号」要分别用常量宏、stub 头、`static inline`
+- commit: 本次提交
+
+### 2026-11-05 通用 — busybox sed 不保持 -f/-e 顺序，把 OpenJDK 压缩过的文件列表还原错
+- 现象: JDK8+alpine 编 `BUILD_TOOLS` 报 `javac: file not found: .../sun/awt/org/xml/generator/WrapperGenerator.java`（该路径全树零命中，真实文件在 `sun/awt/X11/`）；debian 同编 165 个文件却成功。
+- 根因: OpenJDK 的 decompress_paths 用 `sed -f uncompress.sed -e ...`。GNU sed 按命令行顺序执行（`-f` 先，安全），busybox sed 不保序、先跑 `-e`，把解压后的 `X11` 又替换成 `org/xml`。实测同一输入：GNU 得 `X11`，busybox 得 `org/xml`。
+- 修复: alpine 模板 `apk add sed` 装 GNU sed（在 `bash configure` 之前，configure 检测到的 `SED` 即 GNU sed）。
+- 适用范围: 所有用 Alpine 且依赖 GNU sed 顺序语义的构建；busybox 的 sed/awk 等不能默认与 GNU 等价，判据是同一输入的实际输出
+- commit: 本次提交
+
+### 2026-11-05 library/eclipse-temurin — JDK8 zero 变体两处运行时挂（编译全过才暴露）
+- 现象: 编译、`cp` 都成功后，stage-1 的 `javac -version` 先报 `Error loading shared library libjvm.so`，修掉后又崩在 `os_linux_zero.cpp:262 ShouldNotCall()`（VM 已启动、Heap 已分配后）。
+- 根因: ① `libjava.so` 的 RUNPATH 是 `$ORIGIN`，`libjvm.so` 却在 `server/` 子目录，musl 找不到（glibc 靠 SONAME 复用能过）；② musl 的 `confstr(_CS_GNU_LIBPTHREAD_VERSION)` 返回 0，被当成 LinuxThreads，而 zero 是唯一把 FPU 控制函数写成 `ShouldNotCallThis()` 的架构（其余架构都是 `return 0;`/空函数）。
+- 修复（两个模板都改）: ① `cp` 后给 arch 目录软链 `libjvm.so`（用 `if` 判断而非 `[ ] &&`，否则 `set -e` 下条件为假会中断）；② 把 zero 的 `get_fpu_control_word` 改 `return 0;`、`set_fpu_control_word` 改空函数体，与其余架构一致。
+- 适用范围: library/eclipse-temurin（两个变体都改，debian 不触发但保持一致）；遇 `ShouldNotCall()` 先看同函数在其他架构的实现，多半是该架构漏了适配
+- commit: 本次提交
+
+### 2026-11-05 library/eclipse-temurin — get_versions.sh 报出的版本 update.sh 落不了库
+- 现象: `get_versions.sh` 输出 `8.0.512`，`update.sh 8.0.512` 却 exit 1，整条流水线中断，versions.json 拿不到新版本。
+- 根因: 两脚本判据不同源——get_versions 只读 Adoptium API 元数据，update.sh 要求源码包/sha256 真能下载，上游存在「tag 已建、源码包未上传」的中间状态（8u512 源码包 404）；且 update.sh 用传入版本去查「该线最新 GA」，查的压根不是同一个版本。附带发现：JSON 写入用 `=` 整体替换，会抹掉条目里别处写入的字段。
+- 修复: 新增 `template/version_lib.sh` 作唯一判据（GA 元数据 + 源码包可下载 + sha256 合法，三条都验证），两个脚本都 source 它；update.sh 按传入版本反查 release_name，验不过明确报错（不再回退兜底）；写入改 `+=` 真合并。
+- 适用范围: library/eclipse-temurin；「发现版本」与「获取版本元数据」必须共用同一个判据函数；JSON 合并用 `+=` 而非 `=`
+- commit: 本次提交
+
