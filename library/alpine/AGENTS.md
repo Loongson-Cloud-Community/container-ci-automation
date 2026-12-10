@@ -17,11 +17,13 @@
 
 下载 URL 结构：`https://cz.alpinelinux.org/alpine/v{minor}/releases/loongarch64/alpine-minirootfs-{version}-loongarch64.tar.gz`
 （目录段必须用 minor 版本 `v3.24`，用 full version 或 latest-stable 会 404——见 docs/03）
+日期型版本（如 `20261128`，loongarch64 移植树的日期构建）推导不出 minor 目录段，
+update.sh 改从 get_versions.sh 同一列表（latest-stable/releases/loongarch64）解析实际文件地址。
 
 ## 改动清单
 
 - 模板: Dockerfile-alpine.template 为本地自创（FROM scratch + ADD rootfs.tar.gz），非上游派生
-- 逻辑: update.sh 校验版本格式 a.b.c、按 minor 拼 URL 下载 rootfs 到 template/out/
+- 逻辑: update.sh 校验版本格式 a.b.c 或日期型 YYYYMMDD；语义化版本按 minor 拼 URL、日期型版本按列表解析地址，下载 rootfs 到 template/out/
 - 逻辑: apply-templates.sh 渲染 {VERSION}/{MINOR_VERSION}/{MAJOR_VERSION} 并复制 rootfs 到构建目录
 
 ## 变量表
