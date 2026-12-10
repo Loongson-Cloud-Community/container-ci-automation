@@ -266,3 +266,10 @@
 - 适用范围: library/eclipse-temurin；「发现版本」与「获取版本元数据」必须共用同一个判据函数；JSON 合并用 `+=` 而非 `=`
 - commit: 本次提交
 
+### 2026-12-10 library/alpine — get_versions.sh 取到日期型版本号
+- 现象: `get_versions.sh` 输出 `20261128`（而非 `3.25.0`），后续 update.sh 按 a.b.c 校验失败。
+- 根因: 正则 `minirootfs-\K[\d\.]+` 只排除非数字/点字符，日期型 `alpine-minirootfs-20261128-loongarch64.tar.gz` 全是数字，照样被匹配；`sort -V` 下 `20261128` 又排在 `3.25.0` 之后，`tail -1` 就选中了它。
+- 修复: 正则收紧为 `minirootfs-\K\d+\.\d+\.\d+(?=-loongarch64\.tar\.gz)`，只认 x.y.z；rc 后缀（`3.25.0_rc1`）因 lookahead 后紧跟 `_rc` 也不会被截成半截。
+- 适用范围: library/alpine；「从下载目录页抓版本号」的脚本，字符类 `[0-9.]+` 拿不到 x.y.z 语义，必须写成 `\d+\.\d+\.\d+` 并用 lookahead 锚定文件名结尾
+- commit: 本次提交
+
