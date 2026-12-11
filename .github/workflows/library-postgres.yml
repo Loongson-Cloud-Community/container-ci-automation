@@ -2,7 +2,7 @@ name: "Build/library/postgres"
 
 on:
   schedule:
-    - cron: '0 16 * * *'      # 北京时间 00:00
+    - cron: '13 12 * * *'     # 北京时间 20:13（UTC 12:13）
   workflow_dispatch:
     inputs:
       version:

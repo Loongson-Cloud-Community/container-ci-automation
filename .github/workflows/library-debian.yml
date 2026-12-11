@@ -2,8 +2,8 @@ name: "Build/library/debian"
 
 on:
   schedule:
-    # 每天北京时间 00:00（UTC 16:00）检查新版本
-    - cron: '0 16 * * *'
+    # 每天北京时间 21:31（UTC 13:31）检查新版本
+    - cron: '31 13 * * *'
   workflow_dispatch:
     inputs:
       version:

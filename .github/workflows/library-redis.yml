@@ -2,7 +2,7 @@ name: "Build/library/redis"
 
 on:
   schedule:
-    - cron: '0 16 * * *'      # 北京时间 00:00
+    - cron: '39 12 * * *'     # 北京时间 20:39（UTC 12:39）
   workflow_dispatch:
     inputs:
       version:

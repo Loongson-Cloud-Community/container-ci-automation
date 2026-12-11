@@ -2,8 +2,8 @@ name: "Build/library/php"
 
 on:
   schedule:
-    # 每天北京时间 00:00（UTC 16:00）检查新版本
-    - cron: '0 16 * * *'
+    # 每天北京时间 16:41（UTC 08:41）检查新版本
+    - cron: '41 8 * * *'
   workflow_dispatch:
     inputs:
       version:

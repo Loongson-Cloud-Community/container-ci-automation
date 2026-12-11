@@ -2,7 +2,7 @@ name: "Build/library/eclipse-temurin"
 
 on:
   schedule:
-    - cron: '0 16 * * *'      # 北京时间 00:00
+    - cron: '7 8 * * *'       # 北京时间 16:07（UTC 08:07）
   workflow_dispatch:
     inputs:
       version:
