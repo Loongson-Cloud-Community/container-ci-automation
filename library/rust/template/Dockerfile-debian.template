@@ -4,7 +4,7 @@
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM buildpack-deps:{DEBIAN_VERSION}
+FROM debian:{DEBIAN_VERSION}
 
 LABEL org.opencontainers.image.source=https://github.com/rust-lang/docker-rust
 
@@ -14,6 +14,13 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     RUST_VERSION={VERSION}
 
 RUN set -eux; \
+    \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        wget \
+        ; \
     \
     arch="$(dpkg --print-architecture)"; \
     case "$arch" in \
@@ -63,6 +70,8 @@ RUN set -eux; \
     ./rustup-init -y --no-modify-path --profile minimal --default-toolchain $RUST_VERSION --default-host ${rustArch}; \
     rm rustup-init; \
     chmod -R a+w $RUSTUP_HOME $CARGO_HOME; \
+    \
+    rm -rf /var/lib/apt/lists/*; \
     \
     rustup --version; \
     cargo --version; \
