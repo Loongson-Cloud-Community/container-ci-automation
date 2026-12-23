@@ -1,0 +1,15 @@
+# library/gcc/config.yml
+project:
+  org: library
+  name: gcc
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "debian"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "{version}"
+      - "{major_version}"
