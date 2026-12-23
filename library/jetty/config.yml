@@ -1,0 +1,48 @@
+# library/jetty/config.yml
+project:
+  org: library
+  name: jetty
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 变体 = JDK 版本线 × 基础镜像口味（FROM 本地 library/eclipse-temurin）。
+# jdk11 / jre* 不迁移：本地 library/eclipse-temurin 仅构建 JDK 8/17/21/25（见 AGENTS.md）
+variants:
+  - name: "jdk17"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "{version}-jdk17"
+      - "{minor_version}-jdk17"
+      - "{major_version}-jdk17"
+  - name: "jdk17-alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}-jdk17-alpine"
+      - "{minor_version}-jdk17-alpine"
+      - "{major_version}-jdk17-alpine"
+  - name: "jdk21"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "{version}-jdk21"
+      - "{minor_version}-jdk21"
+      - "{major_version}-jdk21"
+  - name: "jdk21-alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}-jdk21-alpine"
+      - "{minor_version}-jdk21-alpine"
+      - "{major_version}-jdk21-alpine"
+  - name: "jdk25"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "{version}-jdk25"
+      - "{minor_version}-jdk25"
+      - "{major_version}-jdk25"
+  - name: "jdk25-alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}-jdk25-alpine"
+      - "{minor_version}-jdk25-alpine"
+      - "{major_version}-jdk25-alpine"
