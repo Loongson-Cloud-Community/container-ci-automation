@@ -1,0 +1,19 @@
+name: "Build/helm/helm"
+
+on:
+  schedule:
+    # 每天北京时间 21:23（UTC 13:23）检查新版本
+    - cron: '23 13 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '指定版本号（留空=自动检测）'
+        required: false
+        type: string
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-push.yml
+    with:
+      project: helm/helm
+      version: ${{ inputs.version || '' }}

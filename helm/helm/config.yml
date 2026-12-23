@@ -1,0 +1,17 @@
+# helm/helm/config.yml
+project:
+  org: helm
+  name: helm
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "latest"
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
