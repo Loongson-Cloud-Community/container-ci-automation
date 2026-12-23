@@ -1,0 +1,55 @@
+# library/nginx/config.yml
+project:
+  org: library
+  name: nginx
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 7 个变体；顺序 = 构建顺序（派生变体 FROM 基础变体镜像，见 template/apply-templates.sh 注释）
+# 标签收敛：debian 为默认变体持裸标签族，其余为 {version}-{变体} 族；不含基础镜像版本号
+variants:
+  - name: "alpine-slim"
+    template: "Dockerfile-alpine-slim.template"
+    tags:
+      - "{version}-alpine-slim"
+      - "{minor_version}-alpine-slim"
+      - "{major_version}-alpine-slim"
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}-alpine"
+      - "{minor_version}-alpine"
+      - "{major_version}-alpine"
+  - name: "alpine-perl"
+    template: "Dockerfile-alpine-perl.template"
+    tags:
+      - "{version}-alpine-perl"
+      - "{minor_version}-alpine-perl"
+      - "{major_version}-alpine-perl"
+  - name: "alpine-otel"
+    template: "Dockerfile-alpine-otel.template"
+    tags:
+      - "{version}-alpine-otel"
+      - "{minor_version}-alpine-otel"
+      - "{major_version}-alpine-otel"
+  - name: "debian"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "latest"
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
+  - name: "debian-perl"
+    template: "Dockerfile-debian-perl.template"
+    tags:
+      - "{version}-perl"
+      - "{minor_version}-perl"
+      - "{major_version}-perl"
+  - name: "debian-otel"
+    template: "Dockerfile-debian-otel.template"
+    tags:
+      - "{version}-otel"
+      - "{minor_version}-otel"
+      - "{major_version}-otel"
