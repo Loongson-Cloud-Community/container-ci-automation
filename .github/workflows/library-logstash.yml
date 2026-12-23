@@ -1,0 +1,19 @@
+name: "Build/library/logstash"
+
+on:
+  schedule:
+    # 每天北京时间 21:19（UTC 13:19）检查新版本
+    - cron: '19 13 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '指定版本号（留空=自动检测）'
+        required: false
+        type: string
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-push.yml
+    with:
+      project: library/logstash
+      version: ${{ inputs.version || '' }}
