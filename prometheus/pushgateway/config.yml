@@ -1,0 +1,22 @@
+# prometheus/pushgateway/config.yml
+project:
+  org: prometheus
+  name: pushgateway
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "busybox"
+    template: "Dockerfile-busybox.template"
+    tags:
+      - "{version}-busybox"
+      - "{minor_version}-busybox"
+      - "{major_version}-busybox"
+  - name: "distroless"
+    template: "Dockerfile-distroless.template"
+    tags:
+      - "{version}-distroless"
+      - "{minor_version}-distroless"
+      - "{major_version}-distroless"
