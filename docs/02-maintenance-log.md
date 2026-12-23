@@ -273,3 +273,10 @@
 - 适用范围: library/alpine；「从下载目录页抓版本号」的脚本，字符类 `[0-9.]+` 拿不到 x.y.z 语义，必须写成 `\d+\.\d+\.\d+` 并用 lookahead 锚定文件名结尾
 - commit: 本次提交
 
+### 2026-12-21 ci — 构建解析基础镜像报 no match for platform in manifest
+- 现象: `docker buildx build` 解析 `docker.io/library/buildpack-deps:forky` 报 `failed to resolve source metadata ... no match for platform in manifest: not found`；daemon.json 已配 registry-mirrors 指向 lcr.loongnix.cn，看似无效。
+- 根因: registry-mirrors 只作用于 dockerd 自身拉取路径（docker pull 等）；`loongson` builder 是 docker-container driver，独立 buildkitd 只读自己的 buildkitd.toml（原先无 [registry] 段），FROM 直连 docker.io，官方镜像 manifest 无 linux/loong64。
+- 修复: buildkitd.toml 加 `[registry."docker.io"] mirrors = ["https://lcr.loongnix.cn"]`（lcr 的 library/ 路径布局与 docker.io mirror 语义一致）；`docker buildx rm --keep-state` + 同名 `create --buildkitd-config` 重建 builder（配置落盘 ~/.config/buildkit/buildkitd.toml），state 卷 `buildx_buildkit_loongson0_state` 复用、45GB 缓存无损；实测 FROM 解析到的 digest 与 lcr manifest 一致。
+- 适用范围: CI；docker-container driver 的 registry 配置不走 daemon.json，mirror/registry 变更都要落到 buildkitd.toml，builder 重建必须带 --buildkitd-config
+- commit: 本次提交
+
