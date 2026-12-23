@@ -1,0 +1,17 @@
+# oliver006/redis_exporter/config.yml
+project:
+  org: oliver006
+  name: redis_exporter
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
+      - "latest"
