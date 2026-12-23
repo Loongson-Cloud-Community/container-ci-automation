@@ -1,0 +1,16 @@
+# kong/kong/config.yml
+project:
+  org: kong
+  name: kong
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "debian"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
