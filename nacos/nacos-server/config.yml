@@ -1,0 +1,16 @@
+# nacos/nacos-server/config.yml
+project:
+  org: nacos
+  name: nacos-server
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "default"
+    template: "Dockerfile-default.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
