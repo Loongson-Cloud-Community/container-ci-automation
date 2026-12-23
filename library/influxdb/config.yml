@@ -1,0 +1,29 @@
+# library/influxdb/config.yml
+project:
+  org: library
+  name: influxdb
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 变体按大版本线拆分（1.x/2.x/3.x 的 Dockerfile 结构完全不同），
+# 每个版本只会生成其主版本线对应的一个变体，其余变体 build.py 跳过。
+# tag 沿用旧流水线 <version>-alpine 命名（3.x 为 debian 基础但保留 -alpine
+# 后缀以兼容既有引用），见 AGENTS.md 改动清单。
+variants:
+  - name: "v1"
+    template: "Dockerfile-v1.template"
+    tags:
+      - "{version}-alpine"
+      - "{minor_version}-alpine"
+  - name: "v2"
+    template: "Dockerfile-v2.template"
+    tags:
+      - "{version}-alpine"
+      - "{minor_version}-alpine"
+  - name: "v3"
+    template: "Dockerfile-v3.template"
+    tags:
+      - "{version}-alpine"
+      - "{minor_version}-alpine"
