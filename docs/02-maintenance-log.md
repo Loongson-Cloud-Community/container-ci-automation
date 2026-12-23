@@ -280,3 +280,86 @@
 - 适用范围: CI；docker-container driver 的 registry 配置不走 daemon.json，mirror/registry 变更都要落到 buildkitd.toml，builder 重建必须带 --buildkitd-config
 - commit: 本次提交
 
+
+### 2026-12-23 迁移（container-ci 批次 1）— 旧仓库提交的生成物副本滞后上游，比对基准要选对
+- 现象: 迁移 library/yourls、haproxy、wordpress 时，与 container-ci 仓库内提交的 Dockerfile/entrypoint 逐行比对，出现成片差异（yourls entrypoint 缺 cookiekey/init.d、haproxy 缺 socat/dist-clean、wordpress 缺 imagemagick-heic），疑似漏迁移改动。
+- 根因: container-ci 的 template/ 副本只在其流水线跑新版本时刷新，仓库里提交的是**某个历史时点的上游生成物**；而本仓库（上游直下类）构建时浅克隆上游 HEAD。差异全部来自上游正常演进，不是迁移丢失。
+- 修复: 比对时先判断差异方向——「上游新提交的演进」照单全收（以上游 HEAD 为准）；只有**上游没有的**差异（如 LoongArch sed 适配）才算迁移改动清单。
+- 适用范围: 所有上游直下类项目（erlang、spiped、composer、phpmyadmin、tomcat、wordpress、gcc、haproxy）的迁移比对与后续回归
+- commit: 本次提交
+
+### 2026-12-23 迁移（container-ci 批次 1）— 版本校验的字段形态必须按上游实际字段取
+- 现象: library/phpmyadmin 的 update.sh 用 `grep "phpMyAdmin-$VERSION"` 校验上游成品目录版本，实际永远不匹配，正常版本也被误报「版本不符」。
+- 根因: 各上游成品 Dockerfile 里版本的承载字段形态不同（phpmyadmin 是 `ENV VERSION=x.y.z`、haproxy 是 `ENV HAPROXY_VERSION x.y.z`、tomcat 是 `ENV TOMCAT_VERSION x.y.z` 空格分隔、gcc 是 `ENV GCC_VERSION x.y.z`），按猜测的形态写校验会假阴性/假阳性。
+- 修复: 校验串改为上游实际字段形态（phpmyadmin 用 `^ENV VERSION=$VERSION`）；写校验前先看一眼上游生成物的实际字段。
+- 适用范围: 所有上游直下类项目的 update.sh 版本校验；「发现版本」与「校验版本」要认同一字段形态
+- commit: 本次提交
+
+### 2026-12-23 迁移（container-ci 批次 2）— 占位符 {VERSION} 与 Dockerfile 内 ${VERSION} 字符串相撞
+- 现象: google/cadvisor 渲染结果里 `download/v${VERSION}/cadvisor` 变成 `download/v$0.61.1/cadvisor`，构建时 URL 被破坏；渲染校验（残留占位符检查）却通过。
+- 根因: 模板里 `ARG VERSION={{ cadvisor_version }}` 后用 shell 形式 `${VERSION}` 引用；占位符 `{VERSION}` 正好是 `${VERSION}` 的子串，通用 sed 替换把 shell 引用一起换掉了；而校验只查「残留占位符」，被替换得「太干净」反而漏检。
+- 修复: 该项目占位符改名 `{CADVISOR_VERSION}`（`ARG` 渲染后仍为 `VERSION=<版本>`），`${VERSION}` 原样保留。
+- 适用范围: 所有模板模式项目——占位符命名前先 grep 模板里的 `${...}` 引用，占位符字符串不得是任何 shell/Dockerfile 变量引用的子串；必要时用带项目前缀的占位符名
+- commit: 本次提交
+
+### 2026-12-23 迁移（container-ci 批次 2）— sed 表达式用 | 作分隔符时正则不能含 |
+- 现象: library/nextcloud 的 FROM 适配 sed 报 `unknown option to 's'` 直接退出，正常版本被误报。
+- 根因: `s|^FROM php:([0-9.]+)-(apache|fpm)-[a-z]+|...|` 的正则里写了 `apache|fpm` 交替，与 `|` 分隔符冲突。
+- 修复: 分隔符改 `#`（或对正则内 `|` 转义）；含交替的正则一律不用 `|` 作分隔符。
+- 适用范围: 所有 update.sh/apply-templates.sh 的 sed -E 表达式
+- commit: 本次提交
+
+### 2026-12-23 迁移（container-ci 批次 3）— 占位符相撞问题复发 + 渲染校验的「真空通过」
+- 现象: emqx 渲染后 `pkg="${EMQX_NAME}-…-${ID}-…"` 变成 `pkg="$emqx-enterprise-…-$debian-…"`；而
+  本项目的渲染校验（查残留占位符）报「通过」。另有模板转换 sed 因 `s/…$/…/` 的 `$` 锚点不跨行，
+  占位符压根没写进模板，同样被校验放行。
+- 根因: ① cadvisor 的占位符相撞问题在 emqx 复发（`{EMQX_NAME}`/`{ID}`/`{RAW_VERSION}` 是模板内
+  `${…}` shell 引用的子串）；② 校验只查「有没有残留占位符」——占位符没写进去、或被替换得过头，
+  都会「真空通过」，缺的是**正向断言**（版本值必须出现在预期位置）。
+- 修复: emqx 占位符改名 `{PKG_TAG}`/`{PKG_NAME}`/`{PKG_ID}`/`{PKG_VERSION_ID}`（避开 `${…}` 引用）；
+  模板转换改纯字符串替换（不用行尾锚点）；渲染校验补正向断言（版本值注入 + 旧占位符残留双查）。
+- 适用范围: 所有模板模式项目——占位符命名与校验两条规则成对执行：
+  ① 占位符字符串不得是任何 `${…}` 引用的子串；② 渲染后必须**正向验证版本值落位**，仅查残留不够。
+  跨行替换一律用字面替换或 `\n` 显式处理，不用 `$` 锚点。
+- commit: 本次提交
+
+### 2026-12-23 迁移（container-ci 批次 4）— sed 补丁集固化前必须逐条甄别时效性
+- 现象: 把 container-ci 的 dockerfile-maker 补丁集固化进公共模板时，fluentd 的两条补丁
+  （tini 插入、jemalloc `std::__throw_bad_alloc` 修复）若照单固化，会打进对当前上游**无效甚至错误**的内容：
+  上游现版本已自带 tini 且 jemalloc 已升 5.4.0（修复了该 bug）；同一补丁集里另两条（buildDeps 加
+  libssl-dev/pkg-config、版本替换）仍然有效。
+- 根因: dockerfile-maker 的 sed 补丁是**针对当时上游文本**写的，上游演进后部分补丁变 no-op 或语义漂移；
+  固化 ≠ 照抄，需要按当前上游逐条判定「仍需保留 / 已过时 / 已被上游吸收」。
+- 修复: 固化前对每条补丁做三分类，AGENTS.md 改动清单分开记录（保留项与不迁移项）；
+  已过时补丁（tini、jemalloc）明确不固化；xwiki 的 LibreOffice 替换、coredns 的非 root 用户等仍需保留项固化进模板。
+- 适用范围: 批次 4/5 所有「提取公共模板」项目（coredns、helm、fluentd、liquibase、xwiki、dify-plugin-daemon 及后续）；
+  方法论：sed 补丁集 = 事实上的改动清单，固化时逐条映射到 AGENTS.md 改动清单
+- commit: 本次提交
+
+### 2026-12-23 迁移（container-ci 批次 5，library/nginx）— 变体互引镜像的 tag 形态与构建顺序
+- 现象: nginx 的 4 个派生变体（alpine/perl/otel 系）`FROM nginx:{版本}[…]` 引用本项目基础变体镜像。
+  迁移后 build.py 本地 tag 形态是 `{org}/{name}:{tag}`（library/nginx:…），上游的 `nginx:…` 引用无法命中
+  本地镜像；且 buildx 的 docker-container driver 根本看不到本地镜像，`--test` 会去 registry 拉而 404。
+- 根因: ① 上游生态假设 docker.io/library/nginx 命名；container-ci 靠「同一 docker build 同时打
+  `nginx:$tag` 裸名双 tag + 手动构建顺序」解决。② build.py 用 buildx `--load` 输出到 dockerd，
+  下一次构建（docker-container driver）无法引用上一次的产物。
+- 修复: ① 派生模板 FROM 改 `library/nginx:{NGX_VER}…`（对齐 build.py 本地 tag，仍不带 registry 前缀）；
+  ② config.yml 变体顺序 = 构建顺序（基础先行），`--push` 逐变体即推，派生变体经 lcr mirror 命中刚推的基础镜像；
+  ③ 本机 `--test` 此类项目需 `docker buildx use default`（docker driver 可见本地镜像）。
+- 适用范围: 任何「变体间 FROM 互引」项目（当前 library/nginx；后续 dapr 等多镜像项目同类问题）；
+  AGENTS.md 的 LoongArch64 约束必须写明构建顺序与 --test 的 builder 要求
+- commit: 本次提交
+
+### 2026-12-23 迁移（library/nginx）— 捆绑依赖补丁要挂在构建系统的补丁清单，不是源码树 Makefile
+- 现象: nginx-otel 捆绑的 abseil-cpp-20211102.0 无 loongarch 架构分支（`#error "Undefined Architecture"`），
+  debian-otel 变体编译失败（container-ci 当年停用该变体的根因）。首次修复把 loongarch.patch 挂到
+  pkg-oss 的 `contrib/src/abseil-cpp/Makefile`（$(APPLY) 钩子），补丁「应用成功」但编译的副本仍未打上。
+- 根因: pkg-oss 对同一依赖有**两个解包流程**：contrib 的 UNPACK/APPLY/MOVE 目标（供 contrib 构建）与
+  `debian/Makefile.module-otel` 的规则生成阶段（`MODULE_SOURCES_otel` 解包到 debian/extra + 
+  `MODULE_PATCHES_otel` 清单逐个 patch -p1）。deb 编译用的是后者的副本，改前者无效。
+- 修复: 补丁文件放 `contrib/src/abseil-cpp/loongarch.patch`（$(SRC) 常规位置），
+  注入点改为 sed 追加到 `debian/Makefile.module-otel` 的 `MODULE_PATCHES_otel=`（版本无关锚点）。
+  验证标志 = 构建日志出现 `patching file absl/debugging/internal/examine_stack.cc`。
+- 适用范围: 所有需要给「构建系统捆绑依赖」打补丁的项目；教训：打补丁前先确认编译产物来自哪条解包/复制链路，
+  「补丁已应用」的日志出现 ≠ 「编译的副本已被打上」，以目标文件内容或编译结果为准
+- commit: 本次提交

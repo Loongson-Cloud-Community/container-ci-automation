@@ -1,5 +1,6 @@
 # 迁移进度跟踪（个人使用）
 migration-status.md
+docs/migration-plan.md
 
 # 生成的文件
 **/versions.json

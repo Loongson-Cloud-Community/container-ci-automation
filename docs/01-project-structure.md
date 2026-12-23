@@ -87,7 +87,7 @@ variants:                         # 必填，至少一个
 | 规则 | 说明 |
 |------|------|
 | `variants[].name` | 唯一，且是 `dockerfiles/{version}/` 下的目录名 |
-| `variants[].template` | 文件必须在 `template/` 下存在（erlang 例外：apply 为空操作，不校验模板） |
+| `variants[].template` | 文件必须在 `template/` 下存在（上游直下类例外：apply 为空操作，不校验模板） |
 | `variants[].tags` | 只允许 `{version}` `{major_version}` `{minor_version}` 三个变量占位符 |
 | 变体命名 | 不含基础镜像版本（用 `debian`/`alpine`，不用 `forky`/`alpine3.24`） |
 
@@ -167,5 +167,5 @@ build.py library/ruby
 |------|------|------|
 | alpine | 产物打包 | 无上游 Dockerfile；FROM scratch + ADD minirootfs |
 | debian | rootfs 构建 | 用 debuerreotype 构建 rootfs，版本号为快照时间戳 |
-| erlang | 上游直下 | update.sh 直接下载上游 Dockerfile + sed 替换基础镜像版本；apply-templates.sh 为空操作 |
+| erlang、spiped、composer、phpmyadmin、tomcat、wordpress、gcc、haproxy | 上游直下 | update.sh 直接下载上游 Dockerfile + sed 替换基础镜像版本；apply-templates.sh 为空操作 |
 | php | 多辅助文件 | 7 个变体模板 + docker-php-* 脚本 + loongarch64 fiber 汇编文件 |
