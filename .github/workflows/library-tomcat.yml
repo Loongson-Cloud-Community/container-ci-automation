@@ -1,0 +1,19 @@
+name: "Build/library/tomcat"
+
+on:
+  schedule:
+    # 每天北京时间 21:53（UTC 13:53）检查新版本
+    - cron: '53 13 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '指定版本号（留空=自动检测）'
+        required: false
+        type: string
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-push.yml
+    with:
+      project: library/tomcat
+      version: ${{ inputs.version || '' }}

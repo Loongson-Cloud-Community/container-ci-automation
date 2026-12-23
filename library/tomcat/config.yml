@@ -1,0 +1,36 @@
+# library/tomcat/config.yml
+project:
+  org: library
+  name: tomcat
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 变体 = JDK 版本线（上游 {X.Y}/jdkN/ 目录名）。
+# jre* 与 jdk11 不迁移：本地 library/eclipse-temurin 仅构建 JDK 8/17/21/25（见 AGENTS.md）
+variants:
+  - name: "jdk8"
+    template: "Dockerfile-jdk8.template"
+    tags:
+      - "{version}-jdk8"
+      - "{minor_version}-jdk8"
+      - "{major_version}-jdk8"
+  - name: "jdk17"
+    template: "Dockerfile-jdk17.template"
+    tags:
+      - "{version}-jdk17"
+      - "{minor_version}-jdk17"
+      - "{major_version}-jdk17"
+  - name: "jdk21"
+    template: "Dockerfile-jdk21.template"
+    tags:
+      - "{version}-jdk21"
+      - "{minor_version}-jdk21"
+      - "{major_version}-jdk21"
+  - name: "jdk25"
+    template: "Dockerfile-jdk25.template"
+    tags:
+      - "{version}-jdk25"
+      - "{minor_version}-jdk25"
+      - "{major_version}-jdk25"
