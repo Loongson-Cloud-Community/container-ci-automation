@@ -1,0 +1,24 @@
+# library/spiped/config.yml
+project:
+  org: library
+  name: spiped
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "debian"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
+      - "latest"
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}-alpine"
+      - "{minor_version}-alpine"
+      - "{major_version}-alpine"
+      - "alpine"
