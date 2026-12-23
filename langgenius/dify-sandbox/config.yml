@@ -1,0 +1,16 @@
+# langgenius/dify-sandbox/config.yml
+project:
+  org: langgenius
+  name: dify-sandbox
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "default"
+    template: "Dockerfile-default.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
