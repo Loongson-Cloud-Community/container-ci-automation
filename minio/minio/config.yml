@@ -1,0 +1,16 @@
+# minio/minio/config.yml
+project:
+  org: minio
+  name: minio
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "debian"
+    template: "Dockerfile-debian.template"
+    tags:
+      - "latest"
+      - "{version}"
+      - "{version}-cpuv1"
