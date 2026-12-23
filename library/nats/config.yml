@@ -1,0 +1,18 @@
+# library/nats/config.yml
+project:
+  org: library
+  name: nats
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}"
+      - "{version}-alpine"
+      - "{minor_version}-alpine"
+      - "alpine"
+      - "latest"
