@@ -1,0 +1,17 @@
+# library/liquibase/config.yml
+project:
+  org: library
+  name: liquibase
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}"
+      - "{version}-alpine"
+      - "{minor_version}"
+      - "{major_version}"
