@@ -1,0 +1,29 @@
+# library/xwiki/config.yml
+project:
+  org: library
+  name: xwiki
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 三个数据库口味（上游 {大版本}/{db}-tomcat 目录），无裸标签避免口味互相覆盖
+variants:
+  - name: "mariadb"
+    template: "Dockerfile-mariadb.template"
+    tags:
+      - "{version}-mariadb"
+      - "{minor_version}-mariadb"
+      - "{major_version}-mariadb"
+  - name: "mysql"
+    template: "Dockerfile-mysql.template"
+    tags:
+      - "{version}-mysql"
+      - "{minor_version}-mysql"
+      - "{major_version}-mysql"
+  - name: "postgres"
+    template: "Dockerfile-postgres.template"
+    tags:
+      - "{version}-postgres"
+      - "{minor_version}-postgres"
+      - "{major_version}-postgres"
