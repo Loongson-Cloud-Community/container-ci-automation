@@ -1,0 +1,29 @@
+# library/nextcloud/config.yml
+project:
+  org: library
+  name: nextcloud
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 多版本线并行构建（32/33/34/35…），latest 标签会互相覆盖，故不使用 latest
+variants:
+  - name: "apache"
+    template: "Dockerfile-apache.template"
+    tags:
+      - "{version}-apache"
+      - "{minor_version}-apache"
+      - "{major_version}-apache"
+  - name: "fpm"
+    template: "Dockerfile-fpm.template"
+    tags:
+      - "{version}-fpm"
+      - "{minor_version}-fpm"
+      - "{major_version}-fpm"
+  - name: "fpm-alpine"
+    template: "Dockerfile-fpm-alpine.template"
+    tags:
+      - "{version}-fpm-alpine"
+      - "{minor_version}-fpm-alpine"
+      - "{major_version}-fpm-alpine"

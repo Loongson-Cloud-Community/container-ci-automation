@@ -1,0 +1,19 @@
+name: "Build/library/nextcloud"
+
+on:
+  schedule:
+    # 每天北京时间 21:09（UTC 13:09）检查新版本
+    - cron: '09 13 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '指定版本号（留空=自动检测）'
+        required: false
+        type: string
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-push.yml
+    with:
+      project: library/nextcloud
+      version: ${{ inputs.version || '' }}
