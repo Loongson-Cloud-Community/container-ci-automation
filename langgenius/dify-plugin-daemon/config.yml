@@ -1,0 +1,23 @@
+# langgenius/dify-plugin-daemon/config.yml
+project:
+  org: langgenius
+  name: dify-plugin-daemon
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# local / serverless 两个构建定义（container-ci 旧流水线两者同 tag 互相覆盖，本地拆开）
+variants:
+  - name: "local"
+    template: "Dockerfile-local.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
+  - name: "serverless"
+    template: "Dockerfile-serverless.template"
+    tags:
+      - "{version}-serverless"
+      - "{minor_version}-serverless"
+      - "{major_version}-serverless"
