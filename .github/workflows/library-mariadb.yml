@@ -1,0 +1,19 @@
+name: "Build/library/mariadb"
+
+on:
+  schedule:
+    # 每天北京时间 21:18（UTC 13:18）检查新版本
+    - cron: '18 13 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '指定版本号（留空=自动检测）'
+        required: false
+        type: string
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-push.yml
+    with:
+      project: library/mariadb
+      version: ${{ inputs.version || '' }}
