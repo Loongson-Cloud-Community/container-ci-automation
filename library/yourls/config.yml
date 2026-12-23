@@ -1,0 +1,36 @@
+# library/yourls/config.yml
+project:
+  org: library
+  name: yourls
+
+version_source:
+  type: github_releases
+  repository: "YOURLS/YOURLS"
+  tag_regex: "^v?([0-9]+\\.[0-9]+\\.[0-9]+)$"
+
+variants:
+  - name: "apache"
+    template: "Dockerfile-apache.template"
+    tags:
+      - "{version}-apache"
+      - "{minor_version}-apache"
+      - "{major_version}-apache"
+      - "apache"
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
+      - "latest"
+  - name: "fpm"
+    template: "Dockerfile-fpm.template"
+    tags:
+      - "{version}-fpm"
+      - "{minor_version}-fpm"
+      - "{major_version}-fpm"
+      - "fpm"
+  - name: "fpm-alpine"
+    template: "Dockerfile-fpm-alpine.template"
+    tags:
+      - "{version}-fpm-alpine"
+      - "{minor_version}-fpm-alpine"
+      - "{major_version}-fpm-alpine"
+      - "fpm-alpine"
