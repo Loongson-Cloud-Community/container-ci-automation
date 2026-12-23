@@ -1,0 +1,17 @@
+# prometheus-operator/prometheus-operator/config.yml
+project:
+  org: prometheus-operator
+  name: prometheus-operator
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "busybox"
+    template: "Dockerfile-busybox.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
+      - "latest"

@@ -1,0 +1,19 @@
+name: "Build/prometheus-operator/prometheus-operator"
+
+on:
+  schedule:
+    # 每天北京时间 21:06（UTC 13:06）检查新版本
+    - cron: '06 13 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '指定版本号（留空=自动检测）'
+        required: false
+        type: string
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-push.yml
+    with:
+      project: prometheus-operator/prometheus-operator
+      version: ${{ inputs.version || '' }}
