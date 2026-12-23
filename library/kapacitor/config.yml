@@ -1,0 +1,16 @@
+# library/kapacitor/config.yml
+project:
+  org: library
+  name: kapacitor
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
