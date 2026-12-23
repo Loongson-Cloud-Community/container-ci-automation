@@ -1,0 +1,16 @@
+# minio/mc/config.yml
+project:
+  org: minio
+  name: mc
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "scratch"
+    template: "Dockerfile-scratch.template"
+    tags:
+      - "latest"
+      - "{version}"
+      - "{version}-cpuv1"
