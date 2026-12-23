@@ -1,0 +1,16 @@
+# grafana/pyroscope/config.yml
+project:
+  org: grafana
+  name: pyroscope
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+variants:
+  - name: "distroless"
+    template: "Dockerfile-distroless.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
