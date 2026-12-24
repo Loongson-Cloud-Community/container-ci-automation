@@ -1,0 +1,24 @@
+# langgenius/dify/config.yml
+project:
+  org: langgenius
+  name: dify
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# web / api 双镜像（container-ci 的 library/dify-web / library/dify-api 两个镜像名收敛为
+# 单项目的 {version}-{变体} 标签族，同 langgenius/dify-plugin-daemon 先例）
+variants:
+  - name: "web"
+    template: "Dockerfile-web.template"
+    tags:
+      - "{version}-web"
+      - "{minor_version}-web"
+      - "{major_version}-web"
+  - name: "api"
+    template: "Dockerfile-api.template"
+    tags:
+      - "{version}-api"
+      - "{minor_version}-api"
+      - "{major_version}-api"
