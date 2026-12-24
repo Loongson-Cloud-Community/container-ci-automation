@@ -1,0 +1,18 @@
+# docker/dockerfile/config.yml
+project:
+  org: docker
+  name: dockerfile
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 单变体（dockerfile 前端镜像，FROM scratch 终态；构建上下文 = 上游源码树）
+variants:
+  - name: "default"
+    template: "Dockerfile-default.template"
+    tags:
+      - "latest"
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
