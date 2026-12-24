@@ -1,0 +1,23 @@
+# library/znc/config.yml
+project:
+  org: library
+  name: znc
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# slim 先构建（full FROM 本项目 slim 镜像，同 library/nginx 的变体互引约束）
+variants:
+  - name: "slim"
+    template: "Dockerfile-slim.template"
+    tags:
+      - "{version}-slim"
+      - "{minor_version}-slim"
+  - name: "full"
+    template: "Dockerfile-full.template"
+    tags:
+      - "latest"
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
