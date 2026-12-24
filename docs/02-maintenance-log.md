@@ -363,3 +363,21 @@
 - 适用范围: 所有需要给「构建系统捆绑依赖」打补丁的项目；教训：打补丁前先确认编译产物来自哪条解包/复制链路，
   「补丁已应用」的日志出现 ≠ 「编译的副本已被打上」，以目标文件内容或编译结果为准
 - commit: 本次提交
+
+### 2026-12-24 迁移（批次 7-8）— 失败流水线的两类根因与对策
+- 现象: 批次 8 的 4 条均为 container-ci 历史失败流水线，复核出两类根因：
+  ① **资产缺位**：flink 的 loongarch64-releases 资产被清空（0 releases）、openresty 的
+  loongarch64-sources 资产滞后两个小版本——fetch 报出版本但构建必失败；
+  ② **补丁集漂移**：dify 的 patch.sh 三处失效——unanchored sed `/dependencies = \[/` 误中
+  `exclude-dependencies = [` 等键（TOML 破损）；强插 `unstructured~=0.21.5` 与上游新依赖
+  graphon 约束冲突（uv lock 无解）；`python 3.12` 硬编码（上游已要求 3.13）。
+- 根因: ① 版本判据只看上游 release/tag，不看**构建所需资产**是否真实存在；
+  ② dockerfile-maker/patch 类 sed 补丁针对当时上游文本书写，上游演进后逐条失效（docs/02 已有
+  「固化前逐条甄别」条目——本次的失效发生在甄别**粒度**上：还要检查补丁的**匹配锚点**与
+  **约束语义**是否会误伤/冲突新版文本）。
+- 修复: ① get_versions 增加资产存在性判据（emqx 先例泛化：无资产不报出、CI 绿色待恢复；
+  openresty 取「有资产的最新版」）；② dify patch.sh 锚定键名（`^dependencies`）、强插改
+  「仅当存在直接依赖时做 extra 手术、保留上游版本约束」、python 版本从上游 requires-python 解析。
+- 适用范围: 所有「构建依赖第三方资产」项目与「sed 补丁集固化」项目；教训：
+  判据=上游 tag ∩ **资产存在**；补丁固化三查 = 内容时效 + 匹配锚点 + 约束语义
+- commit: 本次提交
