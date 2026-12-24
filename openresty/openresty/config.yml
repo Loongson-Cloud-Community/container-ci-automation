@@ -1,0 +1,20 @@
+# openresty/openresty/config.yml
+project:
+  org: openresty
+  name: openresty
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# alpine 先构建（fat FROM 本项目 alpine 镜像，同 library/nginx 的变体互引约束）
+# 四段版本无 {minor_version}/{major_version} 语义，标签仅 {version} 族
+variants:
+  - name: "alpine"
+    template: "Dockerfile-alpine.template"
+    tags:
+      - "{version}-alpine"
+  - name: "fat"
+    template: "Dockerfile-fat.template"
+    tags:
+      - "{version}-fat"
