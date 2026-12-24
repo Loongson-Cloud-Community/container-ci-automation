@@ -1,0 +1,17 @@
+# library/neo4j/config.yml
+project:
+  org: library
+  name: neo4j
+
+version_source:
+  type: script
+  script: get_versions.sh
+
+# 社区版单变体（enterprise 版不在迁移范围）
+variants:
+  - name: "community"
+    template: "Dockerfile-community.template"
+    tags:
+      - "{version}"
+      - "{minor_version}"
+      - "{major_version}"
