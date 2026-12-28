@@ -29,6 +29,9 @@
 - FROM 不带 registry 前缀（约束 2）
 - 模式: erlang 模式（上游提交成品 Dockerfile，apply-templates.sh 空操作）；
   update.sh 校验 `ENV HAPROXY_VERSION`，版本不符时显式报错
+- 构建依赖: update.sh 对 debian 变体在 `libc6-dev` 行后注入 `libcrypt-dev`（含显式校验）——
+  haproxy 默认 USE_LIBCRYPT/USE_CRYPT_H 需要 crypt.h 与 -lcrypt，Debian 上由 libcrypt-dev 提供
+  （libc6-dev 不含，forky/sid 起缺失会导致 src/cfgparse.c 编译失败）；上游自带时跳过注入
 
 ## 变量表
 
