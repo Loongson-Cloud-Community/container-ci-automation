@@ -60,6 +60,25 @@ for variant in debian alpine; do
         exit 1
     fi
 
+    # Debian 变体: haproxy 默认启用 USE_LIBCRYPT/USE_CRYPT_H（linux-glibc 目标），
+    # 编译需要 <crypt.h>、链接需要 -lcrypt；Debian 上 /usr/include/crypt.h 与
+    # libcrypt.so 由 libcrypt-dev 提供（libc6-dev 不含），缺包会导致
+    # src/cfgparse.c:19 fatal error: crypt.h: No such file or directory
+    # （上游构建依赖列表无此包，此处按需注入，上游若已自带则跳过）
+    if [[ "$variant" == "debian" ]]; then
+        if ! grep -q $'^\t\tlibc6-dev \\\\$' "$out_dir/Dockerfile"; then
+            echo "ERROR: 未找到构建依赖 libc6-dev 行（上游 Dockerfile 结构变化）: $out_dir/Dockerfile" >&2
+            exit 1
+        fi
+        if ! grep -q $'^\t\tlibcrypt-dev \\\\$' "$out_dir/Dockerfile"; then
+            sed -i 's|^\t\tlibc6-dev \\$|&\n\t\tlibcrypt-dev \\|' "$out_dir/Dockerfile"
+        fi
+        if ! grep -q $'^\t\tlibcrypt-dev \\\\$' "$out_dir/Dockerfile"; then
+            echo "ERROR: libcrypt-dev 注入失败: $out_dir/Dockerfile" >&2
+            exit 1
+        fi
+    fi
+
     echo "  $variant → $out_dir/Dockerfile" >&2
 done
 
