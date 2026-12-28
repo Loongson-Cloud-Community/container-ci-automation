@@ -179,6 +179,9 @@ RUN apk add --no-cache --virtual .build-deps \
     && curl -fSL "https://github.com/loongarch64-sources/openresty/releases/download/v${RESTY_VERSION}/openresty-${RESTY_VERSION}.tar.gz" -o openresty-${RESTY_VERSION}.tar.gz \
     && tar xzf openresty-${RESTY_VERSION}.tar.gz \
     && cd /tmp/openresty-${RESTY_VERSION} \
+    # loongarch64-sources 重打包残留 LuaJIT zip（与解压出的目录同名），
+    # 不删会导致 ./configure 报 "More than one hits for LuaJIT" 以 255 退出
+    && rm -f bundle/*.zip \
     && if [ -n "${RESTY_EVAL_POST_DOWNLOAD_PRE_CONFIGURE}" ]; then eval $(echo ${RESTY_EVAL_POST_DOWNLOAD_PRE_CONFIGURE}); fi \
     && eval ./configure -j${RESTY_J} ${_RESTY_CONFIG_DEPS} ${RESTY_CONFIG_OPTIONS} ${RESTY_CONFIG_OPTIONS_MORE} ${RESTY_LUAJIT_OPTIONS} ${RESTY_PCRE_OPTIONS} \
     && if [ -n "${RESTY_EVAL_PRE_MAKE}" ]; then eval $(echo ${RESTY_EVAL_PRE_MAKE}); fi \
