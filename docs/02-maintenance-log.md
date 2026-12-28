@@ -381,3 +381,20 @@
 - 适用范围: 所有「构建依赖第三方资产」项目与「sed 补丁集固化」项目；教训：
   判据=上游 tag ∩ **资产存在**；补丁固化三查 = 内容时效 + 匹配锚点 + 约束语义
 - commit: 本次提交
+
+### 2026-12-28 运维（cloud-builder-02 runner 全线阻塞）— 自编译 runner 的版本强制停派与升级 SOP
+- 现象: 全部容器流水线排队 10 小时+ 不派发；runner `online, busy=false`、日志「Listening for Jobs」
+  却零派发；无并发锁/无 in-progress 占位。
+- 根因: GitHub 强制停派低于最低版本的 runner（2.337.0 → 要求 2.338.2），而本机 runner 是
+  Loongson 社区自编译的 **linux-loongarch64** 构建——官方发行源无该平台包，Runner 日志每日
+  `SelfUpdater: PackageNotFoundException (linux-loongarch64, 2.338.2)` → 升级必然失败 → 版本停旧 → 停派。
+  同机 python-ci-abi2.0 已是 2.338.2（11-24 手工升级），恰成对照组。
+- 修复: 以现成 2.338.2 loong64 部署（python-ci-abi2.0/bin）整体替换其余 runner 的 bin/
+  （保留根目录 .runner/.credentials 注册不动，官方升级即换 bin 留配置），重启服务即恢复派发。
+- **自编译 runner 升级 SOP**（GitHub 每季度提高最低 runner 版本，每次都会踩）：
+  ① 症状识别 = 「runner online + busy=false + 长期零派发」+ 日志 `PackageNotFoundException`；
+  ② 升级 = 换 bin/ 留注册 + systemctl restart；③ 新构建包须归档 /data/archives/（当前仅有 2.328.0）；
+  ④ 六个 runner 服务同机共命运，发现一个要同步检查其余（container-ci / container-ci-automation /
+  release-ci / release-ci-automation / python-ci-abi2.0 / docker-library-ci）。
+- 适用范围: cloud-builder-02 全部 GitHub Actions 自编译 runner 的运维
+- commit: 本次提交
