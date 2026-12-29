@@ -13,7 +13,7 @@
 
 | 上游路径 | 本地路径 | 关系 |
 |----------|----------|------|
-| Dockerfile-debian.template | template/Dockerfile-debian.template | 重写（%%VAR%% → {VAR}，多架构 case 展开为占位符） |
+| Dockerfile-debian.template | template/Dockerfile-debian.template | 重写（%%VAR%% → {VAR}，多架构 case 展开为占位符；基础镜像 buildpack-deps → debian，见改动清单） |
 | Dockerfile-slim.template | template/Dockerfile-debian-slim.template | 重写 |
 | Dockerfile-alpine.template | template/Dockerfile-alpine.template | 重写 |
 | versions.toml | template/update.sh | 重写（上游仅 rust/rustup 版本；本地另取各架构 rustup-init SHA256） |
@@ -22,7 +22,7 @@
 ## 改动清单
 
 - 占位符: 上游 `%%TAG%%`/`%%RUST-VERSION-ARG%%`/`%%ARCH-CASE%%`/`%%RUSTUP-VERSION%%` → 本地 `{VAR}`；架构 case 在 update.sh 展开为 `{SHA256_*}` 变量；`%%RUST-VERSION-ARG%%`（nightly 专用 ARG 行）随「仅 stable」渠道整行省略
-- 基础镜像: debian=forky、alpine=3.24，值集中在 update.sh 顶部；FROM 保持上游通用形式（上游 debian 变体为 bookworm/trixie，本地固定 forky，不随上游 variants 变化）
+- 基础镜像: debian=forky、alpine=3.24，值集中在 update.sh 顶部，版本固定 forky 不随上游 variants 变化；debian 变体 FROM 由上游 `buildpack-deps:{DEBIAN_VERSION}` 改为 `debian:{DEBIAN_VERSION}`——buildpack-deps:forky 镜像 manifest 不含 linux/loong64，CI `--platform linux/loong64` 在 load metadata 阶段即失败（`no match for platform in manifest`），故换用 CI 可解析 loong64 的 debian:forky，并在 RUN 开头 apt 安装 build-essential/ca-certificates/wget 补齐原 buildpack-deps 提供的编译与下载工具链（安装+清理方式与 debian-slim 变体一致，slim 变体仅装 gcc/libc6-dev）；alpine 变体保持 `FROM alpine:{ALPINE_VERSION}`
 - 版本来源: 上游 versions.toml（x.py 自更新）→ 本地 get_versions.sh 从 static.rust-lang.org 的 channel-rust-stable.toml 取最新 stable；rustup 版本从 release-stable.toml 实时取
 - 架构: 本地含 loong64 支持（{SHA256_LOONG64} glibc、{SHA256_LOONGARCH64_MUSL} alpine），其余架构 case 与上游 x.py 保持一致
 - 渠道: 上游有 stable/nightly 两渠道，本地仅构建 stable
