@@ -15,10 +15,10 @@ RUN apt-get update \
       curl ca-certificates gcc libc-dev git jq make procps tini wget \
     && groupadd --gid 7474 --system neo4j \
     && useradd --uid 7474 --system --no-create-home --home "${NEO4J_HOME}" --gid neo4j neo4j \
-    && curl --fail --silent --show-error --location --remote-name ${NEO4J_URI} \
-    && tar --extract --file ${NEO4J_TARBALL} --directory /var/lib \
+    && curl --fail --silent --show-error --location --remote-name {NEO4J_URI} \
+    && tar --extract --file {NEO4J_TARBALL} --directory /var/lib \
     && mv /var/lib/neo4j-* "${NEO4J_HOME}" \
-    && rm ${NEO4J_TARBALL} \
+    && rm {NEO4J_TARBALL} \
     && sed -i 's/Package Type:.*/Package Type: docker {DEBIAN_VERSION}/' $NEO4J_HOME/packaging_info \
     && mv /startup/neo4j-admin-report.sh "${NEO4J_HOME}"/bin/neo4j-admin-report \
     && mv "${NEO4J_HOME}"/data /data \
